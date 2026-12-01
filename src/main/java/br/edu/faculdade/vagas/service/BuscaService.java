@@ -29,20 +29,26 @@ public class BuscaService {
 
     @Transactional(readOnly = true)
     public List<VagaResposta> buscar(Area area, Senioridade senioridade, Boolean aceitaIniciante,
-                                     String local, String empresaSlug,
+                                     String local, String empresaSlug, String empresa, String tecnologia,
                                      LocalDate dataInicio, LocalDate dataFim,
                                      String ordenarPor, String direcao) {
         validar(dataInicio, dataFim, ordenarPor, direcao);
         LocalDateTime publicadaDepoisDe = dataInicio == null ? null : dataInicio.atStartOfDay();
         LocalDateTime publicadaAntesDe = dataFim == null ? null : dataFim.plusDays(1).atStartOfDay();
-        Sort ordenacao = Sort.by(Sort.Direction.fromString(direcao), ordenarPor);
+        Sort ordenacao = Sort.by(Sort.Direction.fromString(direcao), ordenarPor).and(Sort.by("id"));
+        String slug = normalizar(empresaSlug, "empresaSlug", 100);
+        String aliasEmpresa = normalizar(empresa, "empresa", 100);
+        if (slug != null && aliasEmpresa != null && !slug.equals(aliasEmpresa)) {
+            throw new RequisicaoInvalidaException("Informe apenas uma empresa para o filtro.");
+        }
 
         return repository.buscar(
                         area,
                         senioridade,
                         aceitaIniciante,
-                        normalizar(local),
-                        normalizar(empresaSlug),
+                        normalizar(local, "local", 120),
+                        slug == null ? aliasEmpresa : slug,
+                        normalizar(tecnologia, "tecnologia", 80),
                         publicadaDepoisDe,
                         publicadaAntesDe,
                         ordenacao
@@ -54,6 +60,8 @@ public class BuscaService {
 
     private void validar(LocalDate dataInicio, LocalDate dataFim,
                          String ordenarPor, String direcao) {
+        validarAno(dataInicio);
+        validarAno(dataFim);
         if (dataInicio != null && dataFim != null && dataInicio.isAfter(dataFim)) {
             throw new RequisicaoInvalidaException("A data inicial não pode ser posterior à data final.");
         }
@@ -65,7 +73,20 @@ public class BuscaService {
         }
     }
 
-    private String normalizar(String valor) {
-        return valor == null || valor.isBlank() ? null : valor.trim();
+    private void validarAno(LocalDate data) {
+        if (data != null && (data.getYear() < 1 || data.getYear() > 9999)) {
+            throw new RequisicaoInvalidaException("Informe uma data com ano entre 1 e 9999.");
+        }
+    }
+
+    private String normalizar(String valor, String campo, int limite) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        String filtro = valor.strip();
+        if (filtro.length() > limite) {
+            throw new RequisicaoInvalidaException("O filtro " + campo + " aceita até " + limite + " caracteres.");
+        }
+        return filtro;
     }
 }

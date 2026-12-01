@@ -30,12 +30,14 @@ public class BuscaController {
             @RequestParam(required = false) Boolean aceitaIniciante,
             @RequestParam(required = false) String local,
             @RequestParam(required = false) String empresaSlug,
+            @RequestParam(required = false) String empresa,
+            @RequestParam(required = false) String tecnologia,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
             @RequestParam(defaultValue = "publicadaEm") String ordenarPor,
             @RequestParam(defaultValue = "desc") String direcao) {
         return service.buscar(
-                area, senioridade, aceitaIniciante, local, empresaSlug,
+                area, senioridade, aceitaIniciante, local, empresaSlug, empresa, tecnologia,
                 dataInicio, dataFim, ordenarPor, direcao
         );
     }

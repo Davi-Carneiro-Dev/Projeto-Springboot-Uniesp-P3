@@ -76,7 +76,8 @@ esquema está disponível. O PostgreSQL preserva os dados entre execuções.
 
 O formato e os filtros de `/vagas/busca` são independentes da paginação de
 `/vagas`. A busca aceita `area`, `senioridade`, `aceitaIniciante`, `local`,
-`empresaSlug`, `dataInicio`, `dataFim`, `ordenarPor` e `direcao`.
+`empresaSlug` (ou `empresa`), `tecnologia`, `dataInicio`, `dataFim`,
+`ordenarPor` e `direcao`. Use datas no formato `AAAA-MM-DD`.
 
 ### Pessoas e candidaturas
 
