@@ -153,7 +153,7 @@ class PessoaCandidaturaControllerTest {
     }
 
     @Test
-    void deveBloquearExclusaoDePessoaComCandidatura() throws Exception {
+    void deveExcluirPessoaECandidaturas() throws Exception {
         Pessoa pessoa = pessoaRepository.save(new Pessoa(
                 "Maria da Silva",
                 "maria@exemplo.com",
@@ -163,8 +163,33 @@ class PessoaCandidaturaControllerTest {
         candidaturaRepository.save(new Candidatura(pessoa, vaga));
 
         mockMvc.perform(delete("/pessoas/{id}", pessoa.getId()))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.title").value("Conflito de dados"));
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/candidaturas").param("pessoaId", pessoa.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/pessoas/{id}", pessoa.getId()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deveReverterLoteInvalidoEAceitarLoteValido() throws Exception {
+        Pessoa pessoa = pessoaRepository.save(new Pessoa("Maria", "maria@example.com", Perfil.CANDIDATO));
+        Vaga vaga = vagaRepository.save(novaVaga());
+        String rota = "/pessoas/" + pessoa.getId() + "/candidaturas";
+
+        mockMvc.perform(post(rota + "/lote").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"vagaIds\":[%d,999999]}".formatted(vaga.getId())))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get(rota))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(post(rota + "/lote").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"vagaIds\":[%d,%d]}".formatted(vaga.getId(), vaga.getId())))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post(rota + "/lote").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"vagaIds\":[%d]}".formatted(vaga.getId())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test

@@ -64,9 +64,7 @@ public class PessoaService {
     @Transactional
     public void excluir(Long id) {
         Pessoa pessoa = encontrar(id);
-        if (candidaturaRepository.existsByPessoaId(id)) {
-            throw new RecursoConflitanteException("A pessoa possui candidaturas e não pode ser excluída.");
-        }
+        candidaturaRepository.excluirDaPessoa(id);
         repository.delete(pessoa);
     }
 
