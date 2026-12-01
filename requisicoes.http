@@ -27,7 +27,11 @@ Content-Type: application/json
 
 ### Listar empresas filtrando o nome — 200
 # Esperado no corpo: somente Empresa AV2.
-GET {{base}}/empresas?nome=av2
+GET {{base}}/empresas?nome=AV2
+
+### Filtrar empresa sem correspondência — 200
+# Esperado no corpo: [].
+GET {{base}}/empresas?nome=sem-empresa-correspondente
 
 ### Consultar empresa pelo slug — 200
 GET {{base}}/empresas/{{empresa}}
