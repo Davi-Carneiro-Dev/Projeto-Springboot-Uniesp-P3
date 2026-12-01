@@ -105,6 +105,16 @@ GET {{base}}/vagas/busca
 ### Buscar vagas filtrando no banco — 200
 GET {{base}}/vagas/busca?empresaSlug={{empresa}}&local=remoto&area=BACK_END
 
+### Buscar por tecnologia e empresa — 200
+# Esperado no corpo: uma vaga, com Java.
+GET {{base}}/vagas/busca?tecnologia=java&empresa={{empresa}}
+
+### Buscar vagas por período — 200
+GET {{base}}/vagas/busca?dataInicio=2020-01-01&dataFim=2099-12-31
+
+### Rejeitar período invertido — 400
+GET {{base}}/vagas/busca?dataInicio=2099-12-31&dataFim=2020-01-01
+
 ### Criar pessoa — 201
 POST {{base}}/pessoas
 Content-Type: application/json

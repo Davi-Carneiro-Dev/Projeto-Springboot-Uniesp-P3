@@ -26,13 +26,20 @@ public interface VagaRepository extends JpaRepository<Vaga, Long> {
     @Query("""
             select v from Vaga v
             join fetch v.empresa e
-            where (:area is null or v.area = :area)
-              and (:senioridade is null or v.senioridade = :senioridade)
-              and (:aceitaIniciante is null or v.aceitaIniciante = :aceitaIniciante)
-              and (:local is null or lower(v.local) like lower(concat('%', :local, '%')))
-              and (:empresaSlug is null or e.slug = :empresaSlug)
-              and (:publicadaDepoisDe is null or v.publicadaEm >= :publicadaDepoisDe)
-              and (:publicadaAntesDe is null or v.publicadaEm < :publicadaAntesDe)
+            left join fetch v.tecnologias
+            where v.area = coalesce(:area, v.area)
+              and v.senioridade = coalesce(:senioridade, v.senioridade)
+              and v.aceitaIniciante = coalesce(:aceitaIniciante, v.aceitaIniciante)
+              and (cast(:local as String) is null
+                   or lower(v.local) like lower(concat('%', cast(:local as String), '%')))
+              and e.slug = coalesce(:empresaSlug, e.slug)
+              and (cast(:publicadaDepoisDe as LocalDateTime) is null or v.publicadaEm >= :publicadaDepoisDe)
+              and (cast(:publicadaAntesDe as LocalDateTime) is null or v.publicadaEm < :publicadaAntesDe)
+              and (cast(:tecnologia as String) is null or exists (
+                    select 1 from Vaga filtro
+                    join filtro.tecnologias t
+                    where filtro.id = v.id and lower(t.nome) = lower(cast(:tecnologia as String))
+              ))
             """)
     List<Vaga> buscar(
             @Param("area") Area area,
@@ -40,6 +47,7 @@ public interface VagaRepository extends JpaRepository<Vaga, Long> {
             @Param("aceitaIniciante") Boolean aceitaIniciante,
             @Param("local") String local,
             @Param("empresaSlug") String empresaSlug,
+            @Param("tecnologia") String tecnologia,
             @Param("publicadaDepoisDe") LocalDateTime publicadaDepoisDe,
             @Param("publicadaAntesDe") LocalDateTime publicadaAntesDe,
             Sort sort
