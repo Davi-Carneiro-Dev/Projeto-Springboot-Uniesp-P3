@@ -9,6 +9,7 @@ import br.edu.faculdade.vagas.model.Senioridade;
 import br.edu.faculdade.vagas.model.Vaga;
 import br.edu.faculdade.vagas.repository.VagaRepository;
 import br.edu.faculdade.vagas.repository.EmpresaRepository;
+import br.edu.faculdade.vagas.repository.TecnologiaRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -31,9 +32,12 @@ class VagaServiceTest {
     @Mock
     private EmpresaRepository empresaRepository;
 
+    @Mock
+    private TecnologiaRepository tecnologiaRepository;
+
     @Test
     void deveCriarUmaVagaComOsDadosRecebidos() {
-        VagaService service = new VagaService(repository, empresaRepository);
+        VagaService service = new VagaService(repository, empresaRepository, tecnologiaRepository);
         VagaEntrada entrada = entradaValida();
         Empresa empresa = new Empresa(
                 "Empresa Exemplo",
@@ -59,7 +63,7 @@ class VagaServiceTest {
 
     @Test
     void deveInformarQuandoAVagaNaoExiste() {
-        VagaService service = new VagaService(repository, empresaRepository);
+        VagaService service = new VagaService(repository, empresaRepository, tecnologiaRepository);
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
         RecursoNaoEncontradoException erro = assertThrows(
@@ -78,7 +82,8 @@ class VagaServiceTest {
                 Senioridade.JUNIOR,
                 "Remoto",
                 true,
-                "empresa-exemplo"
+                "empresa-exemplo",
+                null
         );
     }
 }

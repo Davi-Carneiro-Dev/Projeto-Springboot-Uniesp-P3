@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.util.List;
+
 public record VagaEntrada(
         @NotBlank(message = "o título é obrigatório")
         @Size(max = 120, message = "o título deve ter no máximo 120 caracteres")
@@ -33,6 +35,9 @@ public record VagaEntrada(
         @Size(max = 100, message = "o slug da empresa deve ter no máximo 100 caracteres")
         @Pattern(regexp = "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                 message = "o slug da empresa deve conter apenas letras minúsculas, números e hífens")
-        String empresaSlug
+        String empresaSlug,
+
+        @Size(max = 20, message = "informe no máximo 20 tecnologias")
+        List<@NotBlank @Size(max = 80) String> tecnologias
 ) {
 }

@@ -7,6 +7,9 @@ import br.edu.faculdade.vagas.model.Area;
 import br.edu.faculdade.vagas.model.Senioridade;
 import br.edu.faculdade.vagas.model.Vaga;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,6 +18,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface VagaRepository extends JpaRepository<Vaga, Long> {
+
+    @Override
+    @EntityGraph(attributePaths = "empresa")
+    Page<Vaga> findAll(Pageable pageable);
 
     @Query("""
             select v from Vaga v

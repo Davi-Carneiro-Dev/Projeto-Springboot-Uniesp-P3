@@ -95,6 +95,13 @@ class BuscaEstatisticasControllerTest {
 
     @Test
     void deveResponderQuatrocentosParaParametrosInvalidos() throws Exception {
+        mockMvc.perform(get("/vagas").param("size", "1000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tamanho").value(20));
+
+        mockMvc.perform(get("/vagas").param("sort", "salario"))
+                .andExpect(status().isBadRequest());
+
         mockMvc.perform(get("/vagas")
                         .param("tamanho", "101"))
                 .andExpect(status().isBadRequest())

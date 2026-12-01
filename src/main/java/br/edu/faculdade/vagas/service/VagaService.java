@@ -6,16 +6,20 @@ import br.edu.faculdade.vagas.dto.PaginaResposta;
 import br.edu.faculdade.vagas.exception.RequisicaoInvalidaException;
 import br.edu.faculdade.vagas.exception.RecursoNaoEncontradoException;
 import br.edu.faculdade.vagas.model.Empresa;
+import br.edu.faculdade.vagas.model.Tecnologia;
 import br.edu.faculdade.vagas.model.Vaga;
 import br.edu.faculdade.vagas.repository.EmpresaRepository;
+import br.edu.faculdade.vagas.repository.TecnologiaRepository;
 import br.edu.faculdade.vagas.repository.VagaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 @Service
@@ -27,20 +31,33 @@ public class VagaService {
 
     private final VagaRepository repository;
     private final EmpresaRepository empresaRepository;
+    private final TecnologiaRepository tecnologiaRepository;
 
-    public VagaService(VagaRepository repository, EmpresaRepository empresaRepository) {
+    public VagaService(VagaRepository repository, EmpresaRepository empresaRepository,
+                       TecnologiaRepository tecnologiaRepository) {
         this.repository = repository;
         this.empresaRepository = empresaRepository;
+        this.tecnologiaRepository = tecnologiaRepository;
     }
 
     @Transactional(readOnly = true)
-    public PaginaResposta<VagaResposta> listar(int pagina, int tamanho,
-                                               String ordenarPor, String direcao) {
-        validarPaginacao(pagina, tamanho, ordenarPor, direcao);
-        Sort ordenacao = Sort.by(Sort.Direction.fromString(direcao), ordenarPor);
-        Page<VagaResposta> resultado = repository.findAll(PageRequest.of(pagina, tamanho, ordenacao))
-                .map(VagaResposta::de);
-        return PaginaResposta.de(resultado);
+    public PaginaResposta<VagaResposta> listar(Pageable pagina) {
+        return consultarPagina(pagina);
+    }
+
+    @Transactional(readOnly = true)
+    public PaginaResposta<VagaResposta> listarLegado(Integer pagina, Integer tamanho,
+                                                     String ordenarPor, String direcao) {
+        int numero = pagina == null ? 0 : pagina;
+        int limite = tamanho == null ? 10 : tamanho;
+        String campo = ordenarPor == null ? "publicadaEm" : ordenarPor;
+        String ordem = direcao == null ? "desc" : direcao;
+        if (numero < 0 || limite < 1 || limite > 20) {
+            throw new RequisicaoInvalidaException("A página deve ser positiva ou zero e o tamanho deve estar entre 1 e 20.");
+        }
+        Sort.Direction sentido = Sort.Direction.fromOptionalString(ordem)
+                .orElseThrow(() -> new RequisicaoInvalidaException("A direção deve ser asc ou desc."));
+        return consultarPagina(PageRequest.of(numero, limite, Sort.by(sentido, campo)));
     }
 
     @Transactional(readOnly = true)
@@ -51,6 +68,7 @@ public class VagaService {
     @Transactional
     public VagaResposta criar(VagaEntrada entrada) {
         Vaga vaga = novaVaga(entrada);
+        vaga.definirTecnologias(encontrarTecnologias(entrada.tecnologias()));
         return VagaResposta.de(repository.save(vaga));
     }
 
@@ -67,6 +85,7 @@ public class VagaService {
                 entrada.aceitaIniciante(),
                 empresa
         );
+        vaga.definirTecnologias(encontrarTecnologias(entrada.tecnologias()));
         return VagaResposta.de(vaga);
     }
 
@@ -96,23 +115,39 @@ public class VagaService {
 
     private Empresa encontrarEmpresa(String slug) {
         return empresaRepository.findBySlug(slug)
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                .orElseThrow(() -> new RequisicaoInvalidaException(
                         "Empresa com slug " + slug + " não encontrada."
                 ));
     }
 
-    private void validarPaginacao(int pagina, int tamanho, String ordenarPor, String direcao) {
-        if (pagina < 0) {
-            throw new RequisicaoInvalidaException("A página não pode ser negativa.");
+    private Set<Tecnologia> encontrarTecnologias(List<String> nomes) {
+        if (nomes == null || nomes.isEmpty()) {
+            return Set.of();
         }
-        if (tamanho < 1 || tamanho > 100) {
-            throw new RequisicaoInvalidaException("O tamanho deve estar entre 1 e 100.");
+        Set<String> solicitadas = new LinkedHashSet<>(nomes.stream().map(String::trim).toList());
+        List<Tecnologia> encontradas = tecnologiaRepository.findByNomeIn(solicitadas);
+        for (Tecnologia tecnologia : encontradas) {
+            solicitadas.remove(tecnologia.getNome());
         }
-        if (!CAMPOS_ORDENAVEIS.contains(ordenarPor)) {
-            throw new RequisicaoInvalidaException("Campo de ordenação inválido: " + ordenarPor + ".");
+        if (!solicitadas.isEmpty()) {
+            throw new RequisicaoInvalidaException("Tecnologias não cadastradas: " + String.join(", ", solicitadas) + ".");
         }
-        if (!direcao.equalsIgnoreCase("asc") && !direcao.equalsIgnoreCase("desc")) {
-            throw new RequisicaoInvalidaException("A direção deve ser asc ou desc.");
+        return new LinkedHashSet<>(encontradas);
+    }
+
+    private PaginaResposta<VagaResposta> consultarPagina(Pageable pagina) {
+        Sort ordenacao = pagina.getSort();
+        for (Sort.Order ordem : ordenacao) {
+            if (!CAMPOS_ORDENAVEIS.contains(ordem.getProperty())) {
+                throw new RequisicaoInvalidaException("Campo de ordenação inválido: " + ordem.getProperty() + ".");
+            }
         }
+        if (ordenacao.getOrderFor("id") == null) {
+            ordenacao = ordenacao.and(Sort.by("id"));
+        }
+        Page<VagaResposta> resultado = repository.findAll(
+                PageRequest.of(pagina.getPageNumber(), pagina.getPageSize(), ordenacao)
+        ).map(VagaResposta::de);
+        return PaginaResposta.de(resultado);
     }
 }

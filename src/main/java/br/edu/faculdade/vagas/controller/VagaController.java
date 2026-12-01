@@ -3,8 +3,11 @@ package br.edu.faculdade.vagas.controller;
 import br.edu.faculdade.vagas.dto.VagaEntrada;
 import br.edu.faculdade.vagas.dto.VagaResposta;
 import br.edu.faculdade.vagas.dto.PaginaResposta;
+import br.edu.faculdade.vagas.exception.RequisicaoInvalidaException;
 import br.edu.faculdade.vagas.service.VagaService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
+import java.util.Map;
 @RestController
 @RequestMapping("/vagas")
 public class VagaController {
@@ -30,11 +34,19 @@ public class VagaController {
 
     @GetMapping
     public PaginaResposta<VagaResposta> listar(
-            @RequestParam(defaultValue = "0") int pagina,
-            @RequestParam(defaultValue = "10") int tamanho,
-            @RequestParam(defaultValue = "publicadaEm") String ordenarPor,
-            @RequestParam(defaultValue = "desc") String direcao) {
-        return service.listar(pagina, tamanho, ordenarPor, direcao);
+            @PageableDefault(size = 5, sort = "id") Pageable paginaPadrao,
+            @RequestParam(required = false) Integer pagina,
+            @RequestParam(required = false) Integer tamanho,
+            @RequestParam(required = false) String ordenarPor,
+            @RequestParam(required = false) String direcao,
+            @RequestParam Map<String, String> parametros) {
+        if (pagina == null && tamanho == null && ordenarPor == null && direcao == null) {
+            return service.listar(paginaPadrao);
+        }
+        if (parametros.containsKey("page") || parametros.containsKey("size") || parametros.containsKey("sort")) {
+            throw new RequisicaoInvalidaException("Use page, size e sort ou os parâmetros em português.");
+        }
+        return service.listarLegado(pagina, tamanho, ordenarPor, direcao);
     }
 
     @GetMapping("/{id}")

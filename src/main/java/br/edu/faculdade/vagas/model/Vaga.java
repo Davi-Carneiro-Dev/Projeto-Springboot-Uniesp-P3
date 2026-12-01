@@ -8,12 +8,17 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.BatchSize;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "vagas")
@@ -46,6 +51,13 @@ public class Vaga {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "empresa_id", nullable = false)
     private Empresa empresa;
+
+    @ManyToMany
+    @JoinTable(name = "vaga_tecnologia",
+            joinColumns = @JoinColumn(name = "vaga_id"),
+            inverseJoinColumns = @JoinColumn(name = "tecnologia_id"))
+    @BatchSize(size = 20)
+    private Set<Tecnologia> tecnologias = new HashSet<>();
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime publicadaEm;
@@ -116,6 +128,15 @@ public class Vaga {
 
     public Empresa getEmpresa() {
         return empresa;
+    }
+
+    public Set<Tecnologia> getTecnologias() {
+        return tecnologias;
+    }
+
+    public void definirTecnologias(Set<Tecnologia> tecnologias) {
+        this.tecnologias.retainAll(tecnologias);
+        this.tecnologias.addAll(tecnologias);
     }
 
     public LocalDateTime getPublicadaEm() {
