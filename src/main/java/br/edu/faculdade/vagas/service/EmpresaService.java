@@ -5,6 +5,7 @@ import br.edu.faculdade.vagas.dto.EmpresaResposta;
 import br.edu.faculdade.vagas.dto.VagaResposta;
 import br.edu.faculdade.vagas.exception.RecursoConflitanteException;
 import br.edu.faculdade.vagas.exception.RecursoNaoEncontradoException;
+import br.edu.faculdade.vagas.exception.RequisicaoInvalidaException;
 import br.edu.faculdade.vagas.model.Empresa;
 import br.edu.faculdade.vagas.repository.EmpresaRepository;
 import br.edu.faculdade.vagas.repository.VagaRepository;
@@ -26,8 +27,15 @@ public class EmpresaService {
     }
 
     @Transactional(readOnly = true)
-    public List<EmpresaResposta> listar() {
-        return empresaRepository.findAll(Sort.by(Sort.Direction.ASC, "nome"))
+    public List<EmpresaResposta> listar(String nome) {
+        String filtro = nome == null ? "" : nome.strip();
+        if (filtro.length() > 120) {
+            throw new RequisicaoInvalidaException("O filtro de nome deve ter no máximo 120 caracteres.");
+        }
+        List<Empresa> empresas = filtro.isEmpty()
+                ? empresaRepository.findAll(Sort.by("nome"))
+                : empresaRepository.findByNomeContainingIgnoreCaseOrderByNomeAsc(filtro);
+        return empresas
                 .stream()
                 .map(EmpresaResposta::de)
                 .toList();
@@ -41,7 +49,7 @@ public class EmpresaService {
     @Transactional(readOnly = true)
     public List<VagaResposta> listarVagas(String slug) {
         encontrar(slug);
-        return vagaRepository.findByEmpresa_SlugOrderByPublicadaEmDesc(slug)
+        return vagaRepository.findByEmpresa_SlugOrderByPublicadaEmDescIdDesc(slug)
                 .stream()
                 .map(VagaResposta::de)
                 .toList();

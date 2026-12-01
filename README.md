@@ -55,7 +55,7 @@ esquema está disponível. O PostgreSQL preserva os dados entre execuções.
 
 | Método | Rota | Descrição |
 | --- | --- | --- |
-| GET | `/empresas` | Lista as empresas por nome |
+| GET | `/empresas?nome=` | Lista as empresas por nome, com filtro por trecho sem distinguir maiúsculas de minúsculas |
 | GET | `/empresas/{slug}` | Consulta o perfil público de uma empresa |
 | POST | `/empresas` | Cadastra uma empresa |
 | PUT | `/empresas/{slug}` | Atualiza uma empresa |

@@ -45,7 +45,8 @@ public interface VagaRepository extends JpaRepository<Vaga, Long> {
             Sort sort
     );
 
-    List<Vaga> findByEmpresa_SlugOrderByPublicadaEmDesc(String slug);
+    @EntityGraph(attributePaths = {"empresa", "tecnologias"})
+    List<Vaga> findByEmpresa_SlugOrderByPublicadaEmDescIdDesc(String slug);
 
     boolean existsByEmpresa_Slug(String slug);
 
