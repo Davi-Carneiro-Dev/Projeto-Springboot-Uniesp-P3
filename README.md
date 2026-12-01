@@ -11,7 +11,7 @@ paginação e estatísticas.
 - Spring Web
 - Spring Data JPA
 - Jakarta Bean Validation
-- H2 Database
+- PostgreSQL no Supabase (H2 em memória na suíte local)
 - Maven Wrapper
 - JUnit e MockMvc
 
@@ -26,26 +26,28 @@ paginação e estatísticas.
 
 ## Executar o projeto
 
-No Windows, abra um terminal na raiz do projeto e execute:
+Use o JDK 21. No Supabase, crie um projeto vazio e abra **Connect → Session pooler**.
+Na raiz do repositório, copie o modelo e preencha o endereço JDBC, o usuário
+do pooler (incluindo o sufixo do projeto) e a senha do banco.
+
+```bash
+cp .env.example .env
+./mvnw spring-boot:run
+```
+
+No PowerShell, os comandos equivalentes são:
 
 ```powershell
+Copy-Item .env.example .env
 .\mvnw.cmd spring-boot:run
 ```
 
-A API ficará disponível em `http://localhost:8080`.
+Edite o `.env` antes de executar o segundo comando. Mantenha `?sslmode=require`
+na URL JDBC do modelo e use a senha do banco. O Git ignora o `.env`.
 
-O projeto inclui uma carga inicial com empresas, vagas, pessoas e candidaturas
-para facilitar a avaliação das rotas. Como o banco H2 está configurado em
-memória, os dados são recriados sempre que a aplicação é reiniciada.
-
-## Console do H2
-
-Acesse `http://localhost:8080/h2-console` e utilize:
-
-- Driver Class: `org.h2.Driver`
-- JDBC URL: `jdbc:h2:mem:vagasdb`
-- User Name: `sa`
-- Password: deixe em branco
+A API fica em `http://localhost:8080`. O Hibernate cria as tabelas que
+faltam (`ddl-auto=update`), e o Spring carrega os exemplos depois que o
+esquema está disponível. O PostgreSQL preserva os dados entre execuções.
 
 ## Rotas disponíveis
 
