@@ -38,3 +38,20 @@ JOIN vagas v ON v.titulo = dados.titulo
 JOIN empresas e ON e.id = v.empresa_id AND e.slug = dados.empresa_slug
 WHERE NOT EXISTS (SELECT 1 FROM candidaturas)
 ON CONFLICT (pessoa_id, vaga_id) DO NOTHING;
+
+INSERT INTO tecnologias (nome)
+VALUES ('Java'), ('Spring Boot'), ('React'), ('SQL')
+ON CONFLICT (nome) DO NOTHING;
+
+INSERT INTO vaga_tecnologia (vaga_id, tecnologia_id)
+SELECT v.id, t.id
+FROM (VALUES
+    ('Pessoa Desenvolvedora Java Júnior', 'leque-tech', 'Java'),
+    ('Pessoa Desenvolvedora Java Júnior', 'leque-tech', 'Spring Boot'),
+    ('Pessoa Desenvolvedora Front-end Pleno', 'leque-tech', 'React'),
+    ('Estágio em Dados', 'dados-brasil', 'SQL')
+) AS dados(titulo, empresa_slug, tecnologia)
+JOIN vagas v ON v.titulo = dados.titulo
+JOIN empresas e ON e.id = v.empresa_id AND e.slug = dados.empresa_slug
+JOIN tecnologias t ON t.nome = dados.tecnologia
+ON CONFLICT (vaga_id, tecnologia_id) DO NOTHING;
